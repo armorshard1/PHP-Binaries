@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-PHP_VERSIONS=("8.1.34" "8.2.30" "8.3.29" "8.4.16" "8.5.0")
+PHP_VERSIONS=("8.1.34" "8.2.30" "8.3.29" "8.4.24" "8.5.0")
 
 #### NOTE: Tags with "v" prefixes behave weirdly in the GitHub API. They'll be stripped in some places but not others.
 #### Use commit hashes to avoid this.
@@ -15,10 +15,10 @@ CURL_VERSION="curl-8_13_0"
 
 YAML_VERSION="0.2.5"
 LEVELDB_VERSION="1c7564468b41610da4f498430e795ca4de0931ff" #release not tagged
-LIBXML_VERSION="2.15.1"
-LIBPNG_VERSION="1.6.53"
+LIBXML_VERSION="2.15.3"
+LIBPNG_VERSION="1.6.58"
 LIBJPEG_VERSION="9f"
-OPENSSL_VERSION="3.6.0"
+OPENSSL_VERSION="3.6.3"
 LIBZIP_VERSION="1.11.4"
 SQLITE3_VERSION="3510100" #3.51.1
 LIBDEFLATE_VERSION="c8c56a20f8f621e6a966b716b31f1dedab6a41e3" #1.25 - see above note about "v" prefixes
@@ -36,6 +36,7 @@ EXT_MORTON_VERSION="0.1.2"
 EXT_XXHASH_VERSION="0.2.0"
 EXT_ARRAYDEBUG_VERSION="0.2.1"
 EXT_ENCODING_VERSION="1.0.0"
+EXT_DS_VERSION="1.6.0"
 
 EXT_IGBINARY_VERSION_PHP85="3.2.17RC1"
 
@@ -639,7 +640,7 @@ function build_gmp {
 	if cant_use_cache "$gmp_dir"; then
 		rm -rf "$gmp_dir"
 		write_download
-		download_from_mirror "gmp-$GMP_VERSION.tar.xz" "gmp" | tar -Jx >> "$DIR/install.log" 2>&1
+		download_file "https://gmplib.org/download/gmp/gmp-$GMP_VERSION.tar.xz" "gmp" | tar -Jx >> "$DIR/install.log" 2>&1
 		write_configure
 		cd "$gmp_dir"
 		CFLAGS="-std=gnu17 $CFLAGS" RANLIB=$RANLIB ./configure --prefix="$INSTALL_DIR" \
@@ -855,7 +856,7 @@ function build_libpng {
 	if cant_use_cache "$libpng_dir"; then
 		rm -rf "$libpng_dir"
 		write_download
-		download_from_mirror "libpng-$LIBPNG_VERSION.tar.gz" "libpng" | tar -zx >> "$DIR/install.log" 2>&1
+		download_file "https://sourceforge.net/projects/libpng/files/libpng16/$LIBPNG_VERSION/libpng-$LIBPNG_VERSION.tar.gz/download" "libpng" | tar -zx >> "$DIR/install.log" 2>&1
 
 		write_configure
 		cd "$libpng_dir"
@@ -889,7 +890,7 @@ function build_libjpeg {
 	if cant_use_cache "$libjpeg_dir"; then
 		rm -rf "$libjpeg_dir"
 		write_download
-		download_from_mirror "jpegsrc.v$LIBJPEG_VERSION.tar.gz" "libjpeg" | tar -zx >> "$DIR/install.log" 2>&1
+		download_file "https://www.ijg.org/files/jpegsrc.v$LIBJPEG_VERSION.tar.gz" "libjpeg" | tar -zx >> "$DIR/install.log" 2>&1
 		mv jpeg-$LIBJPEG_VERSION "$libjpeg_dir"
 
 		write_configure
@@ -919,7 +920,7 @@ function build_libxml2 {
 	if cant_use_cache "$libxml2_dir"; then
 		rm -rf "$libxml2_dir"
 		write_download
-		download_from_mirror "libxml2-v$LIBXML_VERSION.tar.gz" "libxml2" | tar -xz >> "$DIR/install.log" 2>&1
+		download_file "https://gitlab.gnome.org/GNOME/libxml2/-/archive/v$LIBXML_VERSION/libxml2-v$LIBXML_VERSION.tar.gz" "libxml2" | tar -xz >> "$DIR/install.log" 2>&1
 		mv libxml2-v$LIBXML_VERSION "$libxml2_dir"
 
 		write_configure
@@ -931,7 +932,7 @@ function build_libxml2 {
 		fi
 		sed -i.bak 's{libtoolize --version{"$LIBTOOLIZE" --version{' autogen.sh #needed for glibtool on macos
 		./autogen.sh --prefix="$INSTALL_DIR" \
-			--without-iconv \
+			--with-iconv \
 			--without-python \
 			--without-lzma \
 			--with-zlib="$INSTALL_DIR" \
@@ -1009,7 +1010,7 @@ function build_sqlite3 {
 	if cant_use_cache "$sqlite3_dir"; then
 		rm -rf "$sqlite3_dir"
 		write_download
-		download_from_mirror "sqlite-autoconf-$SQLITE3_VERSION.tar.gz" "sqlite3" | tar -zx >> "$DIR/install.log" 2>&1
+		download_file "https://sqlite.org/2025/sqlite-autoconf-$SQLITE3_VERSION.tar.gz" "sqlite3" | tar -zx >> "$DIR/install.log" 2>&1
 		mv sqlite-autoconf-$SQLITE3_VERSION "$sqlite3_dir" >> "$DIR/install.log" 2>&1
 		write_configure
 		cd "$sqlite3_dir"
@@ -1151,6 +1152,8 @@ get_github_extension "arraydebug" "$EXT_ARRAYDEBUG_VERSION" "pmmp" "ext-arraydeb
 
 get_github_extension "encoding" "$EXT_ENCODING_VERSION" "pmmp" "ext-encoding"
 
+get_github_extension "ds" "$EXT_DS_VERSION" "php-ds" "ext-ds" "v"
+
 cafile=""
 if [[ "$COMPILE_TARGET" == "mac"* ]]; then
 	cafile="/etc/ssl/cert.pem"
@@ -1288,7 +1291,7 @@ $HAS_DEBUG \
 --disable-phpdbg \
 --disable-session \
 --without-pear \
---without-iconv \
+--with-iconv \
 --with-pdo-sqlite \
 --with-pdo-mysql \
 --with-pic \
@@ -1314,6 +1317,7 @@ $HAVE_MYSQLI \
 --enable-arraydebug \
 --enable-encoding \
 $HAVE_VALGRIND \
+--enable-ds \
 $CONFIGURE_FLAGS >> "$DIR/install.log" 2>&1
 write_compile
 if [ "$COMPILE_FOR_ANDROID" == "yes" ]; then
