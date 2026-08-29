@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-PHP_VERSIONS=("8.1.34" "8.2.30" "8.3.29" "8.4.24" "8.5.0")
+PHP_VERSIONS=("8.1.34" "8.2.30" "8.3.29" "8.4.24" "8.5.10")
 
 #### NOTE: Tags with "v" prefixes behave weirdly in the GitHub API. They'll be stripped in some places but not others.
 #### Use commit hashes to avoid this.
@@ -11,7 +11,7 @@ GMP_VERSION="6.3.0"
 ### Think twice before updating the minor/major versions of curl.
 ### curl is by far the worst offender when it comes to random
 ### build breakages on updates.
-CURL_VERSION="curl-8_13_0"
+CURL_VERSION="curl-8_21_0"
 
 YAML_VERSION="0.2.5"
 LEVELDB_VERSION="1c7564468b41610da4f498430e795ca4de0931ff" #release not tagged
@@ -722,7 +722,7 @@ function build_curl {
 		if [[ "$(uname -s)" == "Darwin" ]]; then
 			sed -i'.bak' 's/^CURL_CONVERT_INCLUDE_TO_ISYSTEM//' ./configure.ac
 		fi
-		./buildconf --force >> "$DIR/install.log" 2>&1
+		autoreconf -fi >> "$DIR/install.log" 2>&1
 		RANLIB=$RANLIB ./configure --disable-dependency-tracking \
 		--enable-ipv6 \
 		--enable-optimize \
